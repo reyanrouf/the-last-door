@@ -138,12 +138,159 @@ func _handle_screen_touch(event: InputEventScreenTouch) -> void:
 																		left_touch_id = event.index
 																		left_touch_origin = event.position
 																		mobile_move = Vector2.ZERO
-																			elif event.position.x >= size.x * 0.48 and right_touch_id == -1:
+																	elif event.position.x >= size.x * 0.48 and right_touch_id == -1:
 																			right_touch_id = event.index
-																			else:
+																	else:
 																				if event.index == left_touch_id:
 																					left_touch_id = -1
-																					mobile_move = Vector2.is_zero_approx(if event.index == right_touch_id:
+																					mobile_move = Vector2.ZERO
+																					if event.index == right_touch_id:
 																						right_touch_id = -1
 																						
-func _9
+func _handle_screen_drag(event: InputEventScreenDrag) -> void:
+	if event.index == left_touch_id:
+		var delta := event.position - left_touch_origin
+		var radius := 75.0
+		mobile_move = Vector2(accelerationclampf(delta.x / radius, -1.0, 1.0),
+		clampf(delta.y / radius, -1.0, 1.0)
+		)
+	elif event.index == right_touch_id and mobile_look_enabled:
+			_look(event.relative, touch_sensitivity)
+			
+func _look(relative: Vector2, sensitivity: float) -> void:
+				rotate_y(-relative.x * sensitivity)
+				pitch -= relative.y * sensitivity
+				pitch = clampf(pitch, deg_to_rad(-82.0), deg_to_rad(82.0))
+				head.rotation.x = pitch
+func _physics_process(delta: float) -> void:
+					if not can_control or not GameManager.is_running:
+						velocity.x = move_toward(velocity.x, 0.0, acceleration * delta)
+						velocity.z = move_toward(velocity.z, 0.0, acceleration * delta)
+						if not is_on_floor():
+							velocity.y -= gravity * delta
+							move_and_slide()
+							return
+							
+							if not is_on_floor():
+								velocity.y -= gravity * delta
+							else:
+									velocity.y = 0.0
+									
+									var keyboard := Input.get_vector
+									("move_left", "move_right", "move_forward", "move_backward")
+									var input_vector := keyboard
+									if mobile_move.length() > 0.05:
+										input_vector = mobile_move
+										
+										var local_direction := Vector3(input_vector.x, 0, input_vector.y)
+										var direction := (transform.basis * local_direction).normalized()
+										var sprinting := Input.is_action_pressed("sprint") or sprint_button_down
+										var speed := sprint_speed if sprinting else walk_speed
+										var control := acceleration if is_on_floor() else air_control
+										
+										velocity.x = move_toward(velocity.x, direction.x * speed, control * delta)
+										velocity.z = move_toward(velocity.z, direction.z * speed, control * delta)
+										move_and_slide()
+										_update_footsteps(delta, direction.length() > 0.1, sprinting)
+										_update_camera_bob(delta, direction.length() > 0.1, sprinting)
+										
+func _process(delta: float) -> void:
+											if not GameManager.is_running:
+												return
+												if Input.is_action_just_pressed("flashlight"):
+													toggle_flashlight()
+													if Input.is_action_just_pressed("interact"):
+														try_interact()
+														_drain_battery(delta)
+														_update_target_hint()
+														
+func toggle_flashlight() -> void:
+	if flashlight_battery <= 0.0 and not flashlight_on:
+		GameManager.show_message("The flashlight battery is empty.", 2.0)
+		return
+		flashlight_on = not flashlight_on
+		flashlight.visible = flashlight_on
+		flashlight_changed.emit(flashlight_on)
+		
+func _drain_battery(delta: float) -> void:
+			if flashlight_on:
+				flashlight_battery = maxf(0.0, flashlight_battery - battery_drain * delta)
+				if flashlight_battery <= 0.0:
+					flashlight_on = false
+					flashlight.visible = false
+					flashlight_changed.emit(false)
+					
+func recharge_flashlight(amount: float) -> void:
+	flashlight_battery = clampf(flashlight_battery + amount, 0.0, 100.0)
+	GameManager.show_message("Flashlight battery restored.", 2.0)
+	
+func try_interact() -> void:
+	interaction_ray.force_raycast_update()
+	if not interaction_ray.is_colliding():
+		GameManager.show_message("Nothing to interact with.", 1.0)
+		return
+		var target := interaction_ray.get_collider()
+		if target and target.has_method("interact"):
+			target.interact()
+		elif target and target.get_parent() and target.get_parent().has_method("interact"):
+				target.get_parent().interact()
+				
+func _update_target_hint() -> void:
+					interaction_ray.force_raycast_update()
+					if interaction_ray.is_colliding():
+						var target := interaction_ray.get_collider()
+						if target != last_hint_target:
+							last_hint_target = target
+							var hint := "E  INTERACT"
+							if target.has_method("get_interaction_hint"):
+								hint = target.get_interaction_hint()
+								interaction_hint_changed.emit(hint)
+							else:
+									if last_hint_target != null:
+										last_hint_target = null
+										interaction_hint_changed.emit("")
+										
+func set_sprint_button(value: bool) -> void:
+	sprint_button_down = value
+
+func press_flashlight_button() -> void:
+	toggle_flashlight()
+
+func press_interact_button() -> void:
+	try_interact()
+			
+func _update_footsteps(delta: float, moving: bool, sprinting: bool) -> void:
+	if not moving or not is_on_floor():
+		footstep_clock = 0.0
+		return
+		step_interval = 0.36 if sprinting else 0.58
+		footstep_clock += delta
+		if footstep_clock >= step_interval:
+			footstep_clock = 0.0
+			# Audio playback is connected in the polish pass.
+func _update_camera_bob(delta: float, moving: bool, sprinting: bool) -> void:
+				if not moving or not is_on_floor():
+					head.position.y = lerpf(head.position.y, base_camera_y, delta * 5.0)
+					return
+					camera_bob_time += delta * (13.0 if sprinting else 9.0)
+					var amount := 0.045 if sprinting else 0.025
+					head.position.y = base_camera_y + sin(camera_bob_time) * amount
+					
+func set_controls_enabled(value: bool) -> void:
+						can_control = value
+						if not value:
+							velocity.x = 0.0
+							velocity.z = 0.0
+							
+func get_flashlight_percentage() -> int:
+								return int(round(flashlight_battery))
+								
+func teleport_to(world_position: Vector3) -> void:
+	global_position = world_position
+	velocity = Vector3.ZERO
+	
+func get_camera() -> Camera3D:
+		return camera
+		
+func get_look_direction() -> Vector3:
+			return -camera.global_transform.basis.z
