@@ -297,7 +297,9 @@ func _on_sprint_up() -> void:
 func _show_main_menu() -> void:
 																								_clear_end_overlay()
 																								_clear_pause_panel()
-																								menu_root.visible = truehud_root.visible = falseInput.mouse_mode = Input.MOUSE_MODE_VISIBLE
+																								menu_root.visible = true
+																								hud_root.visible = false
+																								Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 																								
 func start_new_game() -> void:
 																									_clear_end_overlay()
@@ -307,8 +309,10 @@ func start_new_game() -> void:
 																										var gm := _get_game_manager()
 																										if gm != null and gm.has_method("start_game"):
 																											gm.start_game()
-																											menu_root.visible = falsehud_root.visible = true_build_hospital()
-																											game_started = trueInput.mouse_mode = Input.MOUSE_MODE_CAPTURED
+																											menu_root.visible = false
+																											hud_root.visible = true_build_hospital()
+																											game_started = true
+																											Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 																											
 func _clear_level() -> void:
 																												for node in get_children():
@@ -316,7 +320,8 @@ func _clear_level() -> void:
 																														node.queue_free()
 																														flicker_lights.clear()
 																														light_timer = 0.0
-																														player = nullmonster = null
+																														player = null
+																														monster = null
 func _clear_end_overlay() -> void:
 																															if is_instance_valid(end_overlay):
 																																end_overlay.queue_free()
@@ -384,7 +389,8 @@ func _create_key(label: String, location: Vector3) -> void:
 																																								var key_area := Area3D.new()
 																																								key_area.name = label.replace(" ", "")
 																																								key_area.set_script(INTERACTABLE_SCRIPT)
-																																								key_area.position = locationkey_area.collision_layer = 2
+																																								key_area.position = location
+																																								key_area.collision_layer = 2
 																																								key_area.collision_mask = 0
 																																								add_child(key_area)
 																																								key_area.add_to_group("runtime_level")
@@ -397,7 +403,8 @@ func _create_key(label: String, location: Vector3) -> void:
 																																								var mesh_node := MeshInstance3D.new()
 																																								var mesh := BoxMesh.new()
 																																								mesh.size = Vector3(0.22, 0.08, 0.55)
-																																								mesh_node.mesh = meshvar material := StandardMaterial3D.new()
+																																								mesh_node.mesh = mesh
+																																								var material := StandardMaterial3D.new()
 																																								material.albedo_color = Color(0.75, 0.58, 0.18)
 																																								material.metallic = 0.85
 																																								material.roughness = 0.25
@@ -421,7 +428,8 @@ func _build_exit() -> void:
 																																										var door_mesh := MeshInstance3D.new()
 																																										var mesh := BoxMesh.new()
 																																										mesh.size = Vector3(2.8, 2.8, 0.25)
-																																										door_mesh.mesh = meshvar material := StandardMaterial3D.new()
+																																										door_mesh.mesh = mesh
+																																										var material := StandardMaterial3D.new()
 																																										material.albedo_color = Color(0.12, 0.075, 0.055)
 																																										material.roughness = 0.9
 																																										door_mesh.material_override = Materialdoor_body.add_child(door_mesh)
@@ -489,8 +497,9 @@ func _add_box(
 																																																					var collision := CollisionShape3D.new()
 																																																					var shape := BoxShape3D.new()
 																																																					shape.size = dimensions
-																																																					collision.shape = shapebody.add_child(collision)
-																																																					else:
+																																																					collision.shape = shape
+																																																					body.add_child(collision)
+																																																				else:
 																																																					parent = Node3D.new()
 																																																						
 																																																					parent.name = object_name
@@ -502,7 +511,8 @@ func _add_box(
 																																																					box.size = dimensions
 																																																					mesh_instance.mesh = box
 																																																					var material := StandardMaterial3D.new()
-																																																					material.albedo_color = Colormaterial.roughness = 0.88
+																																																					material.albedo_color = Color
+																																																					material.roughness = 0.88
 																																																					mesh_instance.material_override = Materialparent.add_child(mesh_instance)
 																																																					return parent
 																																																						
@@ -521,19 +531,21 @@ func _on_keys_changed(value: int, total: int) -> void:
 																																																												if is_instance_valid(keys_label):
 																																																													keys_label.text = "KEYS: %d/%d" % [value, total]
 																																																													
-																																																													func _on_message_requested(message: String, duration: float) -> void:
+func _on_message_requested(message: String, duration: float) -> void:
 																																																														if is_instance_valid(message_label):
-																																																															message_label.text = message_labelmessage_timer = durationfunc _on_objective_changed(message: String) -> void:
-																																																																if is_instance_valid(objective_label):
+																																																															message_label.text = message_label
+																																																															message_timer = duration
+func _on_objective_changed(message: String) -> void:
+																																																															if is_instance_valid(objective_label):
 																																																																	objective_label.text = message
 																																																																	
-																																																																	func _on_game_won() -> void:
+func _on_game_won() -> void:
 																																																																		_show_end_panel("YOU ESCAPED", "You found the last door.")
 																																																																		
-																																																																		func _on_game_lost() -> void:
+func _on_game_lost() -> void:
 																																																																			_show_end_panel("YOU DIED", "The hospital has claimed another victim.")
 																																																																			
-																																																																			func _show_end_panel(title_text: String, subtitle_text: String) -> void:
+func _show_end_panel(title_text: String, subtitle_text: String) -> void:
 																																																																				_clear_end_overlay()
 																																																																				if is_instance_valid(player) and player.has_method("set_controls_enabled"):
 																																																																					player.set_controls_enabled(false)
@@ -544,24 +556,26 @@ func _on_keys_changed(value: int, total: int) -> void:
 																																																																						_clear_end_overlay()
 																																																																						start_new_game()
 																																																																						)
-																																																																						column.add_child(retry)
-																																																																						var menu_button := _make_button("MAIN MENU")
-																																																																						menu_button.pressed.connect(func() -> void:
+																																																																					column.add_child(retry)
+																																																																					var menu_button := _make_button("MAIN MENU")
+																																																																					menu_button.pressed.connect(func() -> void:
 																																																																							_clear_end_overlay()
 																																																																							_clear_level()
-																																																																							game_started = falsevar gm := _get_game_manager()
+																																																																							game_started = false
+																																																																							var gm := _get_game_manager()
 																																																																							if gm != null and gm.has_method("reset_state"):
 																																																																								gm.reset_state()
 																																																																								_show_main_menu()
 																																																																								)
-																																																																								column.add_child(menu_button)
+																																																																					column.add_child(menu_button)
 																																																																								
-																																																																								func _create_overlay_panel(title_text: String, subtitle_text: String) -> VBoxContainer:
+func _create_overlay_panel(title_text: String, subtitle_text: String) -> VBoxContainer:
 																																																																									var overlay := ColorRect.new()
 																																																																									overlay.color = Color(0.005, 0.006, 0.01, 0.88)
 																																																																									overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 																																																																									hud_root.add_child(overlay)
-																																																																									end_overlay = overlayvar column := VBoxContainer.new()
+																																																																									end_overlay = overlay
+																																																																									var column := VBoxContainer.new()
 																																																																									column.anchor_left = 0.5
 																																																																									column.anchor_top = 0.5
 																																																																									column.anchor_right = 0.5
@@ -574,7 +588,8 @@ func _on_keys_changed(value: int, total: int) -> void:
 																																																																									overlay.add_child(column)
 																																																																									
 																																																																									var title := Label.new()
-																																																																									title.text = PROPERTY_HINT_MULTILINE_TEXTtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+																																																																									title.text = title_text
+																																																																									PROPERTY_HINT_MULTILINE_TEXTtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 																																																																									title.add_theme_font_size_override("font_size", 34)
 																																																																									column.add_child(title)
 																																																																									
@@ -586,18 +601,19 @@ func _on_keys_changed(value: int, total: int) -> void:
 																																																																									
 																																																																									return column
 																																																																									
-																																																																									func _animate_flicker(delta: float) -> void:
-																																																																										light_timer += deltaif light_timer < 0.08:
+func _animate_flicker(delta: float) -> void:
+																																																																										light_timer += delta
+																																																																										if light_timer < 0.08:
 																																																																											return
 																																																																											light_timer = 0.0
 																																																																											for lamp in flicker_lights:
 																																																																												if is_instance_valid(lamp):
 																																																																													if randf() < 0.035:
 																																																																														lamp.light_energy = randf_range(0.05, 0.4)
-																																																																														else:
-																																																																															lamp.light_energy = move_toward(lamp.light_energy, 0.35, 0.08)
+																																																																													else:
+																																																																														lamp.light_energy = move_toward(lamp.light_energy, 0.35, 0.08)
 																																																																															
-																																																																															func _input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 																																																																																if not InputMap.has_action("pause"):
 																																																																																	return
 																																																																																	if event.is_action_pressed("pause") and _is_game_running():
@@ -605,13 +621,13 @@ func _on_keys_changed(value: int, total: int) -> void:
 																																																																																		var next_paused := not _is_game_paused()
 																																																																																		if gm != null and gm.has_method("pause_game"):
 																																																																																			gm.pause_game(next_paused)
-																																																																																			if next_paused:
-																																																																																				Input.mouse_mode = Input.Input.MOUSE_MODE_VISIBLE_show_pause_panel()
-																																																																																				else:
-																																																																																					Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-																																																																																					_clear_pause_panel()
+																																																																																		if next_paused:
+																																																																																			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+																																																																																		else:
+																																																																																			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+																																																																																			_clear_pause_panel()
 																																																																																					
-																																																																																					func _show_pause_panel() -> void:
+func _show_pause_panel() -> void:
 																																																																																						if is_instance_valid(pause_panel):
 																																																																																							return
 																																																																																							pause_panel = PanelContainer.new()
@@ -625,9 +641,9 @@ func _on_keys_changed(value: int, total: int) -> void:
 																																																																																							pause_panel.offset_right = 150
 																																																																																							pause_panel.offset_bottom = 100
 																																																																																							hud_root.add_child(pause_panel)
-																																																																																							
 																																																																																							var column := VBoxContainer.new()
 																																																																																							pause_panel.add_child(column)
+																																																																																							
 																																																																																							var title := Label.new()
 																																																																																							title.text = "PAUSED"
 																																																																																							title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -635,23 +651,24 @@ func _on_keys_changed(value: int, total: int) -> void:
 																																																																																							
 																																																																																							var resume := _make_button("RESUME")
 																																																																																							resume.pressed.connect(func() -> void:
-																																																																																								var gm := _get_game-manager(0
-																																																																																								 gm 1= null and gm.has_method("pause_game"):
+																																																																																								var gm := _get_game_manager()
+																																																																																								if gm != null and gm.has_method("pause_game"):
+																																																																																									gm.pause_game(false)
+																																																																																								_clear_pause_panel()
+																																																																																								Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+																																																																																								)
+																																																																																							column.add_child(resume)
+																																																																																							var restart := _make_button("RESTART")
+																																																																																							restart.pressed.connect(func() -> void:
+																																																																																								var gm := _get_game_manager()
+																																																																																								if gm != null and gm.has_method("pause_game"):
 																																																																																									gm.pause_game(false)
 																																																																																									_clear_pause_panel()
-																																																																																									Input.mouse_mode = Input.Input.MOUSE_MODE_CAPTURED)
-																																																																																									column.add_child(resume)
-																																																																																									
-																																																																																									var restart := _make_button("RESTART")
-																																																																																									restart.pressed.connect(func() -> void:
-																																																																																										var gm := _get_game_manager()
-																																																																																										if gm != null and gm.has_method("pause_game"):
-																																																																																											gm.pause_game(false)
-																																																																																											_clear_pause_panel()
-																																																																																											start_new_game()
-																																																																																											)
-																																																																																											column.add_child(restart)
-																																																																																											
-																																																																																											func _notification(what: int) -> void:
-																																																																																												if what == NOTIFICATION_WM_CLOSE_REQUEST:
-																																																																																													
+																																																																																									Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+																																																																																									start_new_game()
+																																																																																									)
+																																																																																							column.add_child(restart)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		get_tree().quit()
