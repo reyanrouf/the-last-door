@@ -1,6 +1,4 @@
 extends Node
-## THE LAST DOOR - global game state.
-## Add this file as an Autoload named "GameManager".
 
 signal health_changed(value: int)
 signal keys_changed(value: int, total: int)
@@ -10,7 +8,7 @@ signal game_won
 signal game_lost
 signal game_started
 
-const MAX_HEALTH: int = 100
+var MAX_HEALTH: int = 100
 const REQUIRED_KEYS: int = 3
 
 var health: int = MAX_HEALTH
@@ -110,7 +108,7 @@ func set_difficulty(value: String) -> void:
 	difficulty = value
 	match difficulty:
 		"Easy":
-			MAX_HEALTH=125
+			MAX_HEALTH = 125
 		"Hard":
 			pass
 		_:
@@ -123,7 +121,7 @@ func get_key_ratio() -> float:
 		return float(keys_collected) / float(REQUIRED_KEYS)
 																														
 func get_formatted_time() -> String:
-		var minutes := int(elapsed_seconds) / 60
+		var minutes: int = int(elapsed_seconds / 60.0)
 		var seconds := int(elapsed_seconds) % 60
 		return "%02d:%02d" % [minutes, seconds]
 																															
