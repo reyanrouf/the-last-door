@@ -1,4 +1,6 @@
 extends Node3D
+## Procedurally builds a compact playable hospital level.
+## Attached to scripts/hospital.tscn (the main scene).
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const MONSTER_SCRIPT = preload("res://scripts/monster.gd")
@@ -32,7 +34,7 @@ func _ready() -> void:
 	_create_menu()
 	_create_hud()
 	_show_main_menu()
-	
+
 func _process(delta: float) -> void:
 	if message_timer > 0.0:
 		message_timer -= delta
@@ -42,17 +44,18 @@ func _process(delta: float) -> void:
 		return
 	_update_hud()
 	_animate_flicker(delta)
+
 func _is_game_paused() -> bool:
 	var gm := _get_game_manager()
 	return gm != null and "is_paused" in gm and bool(gm.is_paused)
-	
+
 func _is_game_running() -> bool:
 	var gm := _get_game_manager()
 	return gm != null and "is_running" in gm and bool(gm.is_running)
-		
+
 func _get_game_manager() -> Node:
 	return get_node_or_null("/root/GameManager")
-			
+
 func _connect_game_signals() -> void:
 	var gm := _get_game_manager()
 	if gm == null:
@@ -64,11 +67,11 @@ func _connect_game_signals() -> void:
 	_safe_connect(gm, "objective_changed", _on_objective_changed)
 	_safe_connect(gm, "game_won", _on_game_won)
 	_safe_connect(gm, "game_lost", _on_game_lost)
-					
-func _safe_connect(source: Object, signal_name: StringName, target:Callable) -> void:
+
+func _safe_connect(source: Object, signal_name: StringName, target: Callable) -> void:
 	if source.has_signal(signal_name) and not source.is_connected(signal_name, target):
 		source.connect(signal_name, target)
-							
+
 func _setup_world_environment() -> void:
 	var world := WorldEnvironment.new()
 	world.name = "WorldEnvironment"
@@ -91,7 +94,7 @@ func _setup_world_environment() -> void:
 	environment.glow_intensity = 0.25
 	world.environment = environment
 	add_child(world)
-								
+
 	var moon := DirectionalLight3D.new()
 	moon.name = "ColdMoonLight"
 	moon.rotation_degrees = Vector3(-35, -25, 0)
@@ -99,22 +102,22 @@ func _setup_world_environment() -> void:
 	moon.light_energy = 0.18
 	moon.shadow_enabled = true
 	add_child(moon)
-								
+
 func _create_menu() -> void:
 	menu_layer = CanvasLayer.new()
 	menu_layer.name = "MenuLayer"
 	menu_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(menu_layer)
-									
+
 	menu_root = Control.new()
 	menu_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	menu_layer.add_child(menu_root)
-									
+
 	var shade := ColorRect.new()
 	shade.color = Color(0.005, 0.008, 0.015, 0.94)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	menu_root.add_child(shade)
-									
+
 	var column := VBoxContainer.new()
 	column.anchor_left = 0.5
 	column.anchor_top = 0.5
@@ -126,52 +129,53 @@ func _create_menu() -> void:
 	column.offset_bottom = 170
 	column.add_theme_constant_override("separation", 18)
 	menu_root.add_child(column)
-									
+
 	var title := Label.new()
 	title.text = "THE LAST DOOR"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 38)
 	title.add_theme_color_override("font_color", Color(0.82, 0.86, 0.92))
 	column.add_child(title)
-									
+
 	var subtitle := Label.new()
 	subtitle.text = "THE HOSPITAL IS NOT EMPTY"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.add_theme_font_size_override("font_size", 12)
 	subtitle.add_theme_color_override("font_color", Color(0.65, 0.16, 0.16))
 	column.add_child(subtitle)
-									
+
 	var start_button := _make_button("ENTER THE HOSPITAL")
 	start_button.pressed.connect(start_new_game)
 	column.add_child(start_button)
-									
+
 	var controls := Label.new()
 	controls.text = "WASD: MOVE     SHIFT: RUN\nMOUSE: LOOK     E: INTERACT     F: FLASHLIGHT"
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	controls.add_theme_font_size_override("font_size", 12)
 	controls.add_theme_color_override("font_color", Color(0.62, 0.65, 0.7))
 	column.add_child(controls)
-									
+
 	var footer := Label.new()
 	footer.text = "A short survival horror experience"
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.add_theme_font_size_override("font_size", 11)
 	footer.add_theme_color_override("font_color", Color(0.38, 0.4, 0.45))
 	column.add_child(footer)
-									
+
 func _create_hud() -> void:
 	hud_layer = CanvasLayer.new()
 	hud_layer.name = "HUD"
 	hud_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(hud_layer)
-										
+
 	hud_root = Control.new()
+	hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud_layer.add_child(hud_root)
-										
+
 	health_label = _make_hud_label("HEALTH: 100", Vector2(24, 20), 18)
 	hud_root.add_child(health_label)
-										
+
 	keys_label = _make_hud_label("KEYS: 0/3", Vector2.ZERO, 18)
 	keys_label.anchor_left = 1.0
 	keys_label.anchor_right = 1.0
@@ -179,22 +183,22 @@ func _create_hud() -> void:
 	keys_label.offset_top = 20
 	keys_label.offset_right = -20
 	hud_root.add_child(keys_label)
-										
+
 	battery_label = _make_hud_label("BATTERY: 100%", Vector2(24, 48), 13)
 	hud_root.add_child(battery_label)
-										
+
 	objective_label = _make_hud_label(
 		"Find all three keys and escape.",
 		Vector2(0, 24),
 		15
-		)
+	)
 	objective_label.anchor_left = 0.5
 	objective_label.anchor_right = 0.5
 	objective_label.offset_left = -220
 	objective_label.offset_right = 220
 	objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hud_root.add_child(objective_label)
-											
+
 	message_label = _make_hud_label("", Vector2(0, 80), 20)
 	message_label.anchor_left = 0.5
 	message_label.anchor_right = 0.5
@@ -202,7 +206,7 @@ func _create_hud() -> void:
 	message_label.offset_right = 260
 	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hud_root.add_child(message_label)
-											
+
 	center_label = _make_hud_label("+", Vector2.ZERO, 22)
 	center_label.anchor_left = 0.5
 	center_label.anchor_top = 0.5
@@ -214,10 +218,10 @@ func _create_hud() -> void:
 	center_label.offset_bottom = 14
 	center_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hud_root.add_child(center_label)
-											
+
 	if mobile_controls or DisplayServer.is_touchscreen_available() or OS.has_feature("mobile"):
 		_create_mobile_buttons()
-												
+
 func _make_hud_label(text_value: String, pos: Vector2, size: int) -> Label:
 	var label := Label.new()
 	label.text = text_value
@@ -228,7 +232,7 @@ func _make_hud_label(text_value: String, pos: Vector2, size: int) -> Label:
 	label.add_theme_constant_override("shadow_offset_x", 2)
 	label.add_theme_constant_override("shadow_offset_y", 2)
 	return label
-													
+
 func _make_button(text_value: String) -> Button:
 	var button := Button.new()
 	button.text = text_value
@@ -236,6 +240,7 @@ func _make_button(text_value: String) -> Button:
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override("font_size", 16)
 	return button
+
 func _create_mobile_buttons() -> void:
 	var flash := _make_button("FLASHLIGHT")
 	flash.anchor_left = 1.0
@@ -249,7 +254,7 @@ func _create_mobile_buttons() -> void:
 	flash.custom_minimum_size = Vector2(130, 48)
 	flash.pressed.connect(_on_mobile_flashlight)
 	hud_root.add_child(flash)
-															
+
 	var interact := _make_button("INTERACT")
 	interact.anchor_left = 1.0
 	interact.anchor_top = 1.0
@@ -262,7 +267,7 @@ func _create_mobile_buttons() -> void:
 	interact.custom_minimum_size = Vector2(130, 48)
 	interact.pressed.connect(_on_mobile_interact)
 	hud_root.add_child(interact)
-															
+
 	var sprint := _make_button("RUN")
 	sprint.anchor_left = 0.0
 	sprint.anchor_top = 1.0
@@ -276,60 +281,69 @@ func _create_mobile_buttons() -> void:
 	sprint.button_down.connect(_on_sprint_down)
 	sprint.button_up.connect(_on_sprint_up)
 	hud_root.add_child(sprint)
-															
+
 func _on_mobile_flashlight() -> void:
 	if is_instance_valid(player) and player.has_method("press_flashlight_button"):
 		player.press_flashlight_button()
-																	
+
 func _on_mobile_interact() -> void:
 	if is_instance_valid(player) and player.has_method("press_interact_button"):
 		player.press_interact_button()
-																			
+
 func _on_sprint_down() -> void:
 	if is_instance_valid(player) and player.has_method("set_sprint_button"):
 		player.set_sprint_button(true)
-																					
+
 func _on_sprint_up() -> void:
 	if is_instance_valid(player) and player.has_method("set_sprint_button"):
 		player.set_sprint_button(false)
-																							
+
 func _show_main_menu() -> void:
 	_clear_end_overlay()
 	_clear_pause_panel()
 	menu_root.visible = true
 	hud_root.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-																								
+
 func start_new_game() -> void:
 	_clear_end_overlay()
 	_clear_pause_panel()
 	if game_started:
 		_clear_level()
-		var gm := _get_game_manager()
-		if gm != null and gm.has_method("start_game"):
-			gm.start_game()
-			menu_root.visible = false
-			hud_root.visible = true
-			_build_hospital()
-			game_started = true
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-																											
+	var gm := _get_game_manager()
+	if gm != null and gm.has_method("start_game"):
+		gm.start_game()
+	menu_root.visible = false
+	hud_root.visible = true
+	_build_hospital()
+	game_started = true
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
 func _clear_level() -> void:
-	for node in get_children():
+	for node in get_children().duplicate():
 		if node.is_in_group("runtime_level"):
+			node.remove_from_group("runtime_level")
+			if node.is_in_group("player"):
+				node.remove_from_group("player")
+			if node.is_in_group("monster"):
+				node.remove_from_group("monster")
+			remove_child(node)
 			node.queue_free()
-			flicker_lights.clear()
-			light_timer = 0.0
-			player = null
-			monster = null
+	flicker_lights.clear()
+	light_timer = 0.0
+	player = null
+	monster = null
+
 func _clear_end_overlay() -> void:
 	if is_instance_valid(end_overlay):
 		end_overlay.queue_free()
 		end_overlay = null
+
 func _clear_pause_panel() -> void:
 	if is_instance_valid(pause_panel):
 		pause_panel.queue_free()
 		pause_panel = null
+
 func _build_hospital() -> void:
 	_build_floor()
 	_build_corridor_and_rooms()
@@ -340,51 +354,67 @@ func _build_hospital() -> void:
 	_build_monster()
 	_build_flicker_lights()
 	_build_decorative_details()
-																																			
+
 func _build_floor() -> void:
-	_add_box("MainFloor", Vector3(0, -0.2, -12), Vector3(12, 0.4, 38), Color(0.12, 0.13, 0.15), true)
-	_add_box("WestRoomFloor", Vector3(-8, -0.2, -10), Vector3(8, 0.4, 12), Color(0.1, 0.11, 0.13), true)
-	_add_box("EastRoomFloor", Vector3(8, -0.2, -19), Vector3(8, 0.4, 12), Color(0.1, 0.11, 0.13), true)
-	_add_box("BasementVFloor", Vector3(0, -0.2, -31), Vector3(18, 0.4, 14), Color(0.075, 0.08, 0.09), true)
-																																				
+	_add_box("MainFloor", Vector3(0, -0.2, -8.5), Vector3(12, 0.4, 31), Color(0.12, 0.13, 0.15), true)
+	_add_box("WestRoomFloor", Vector3(-9, -0.2, -10), Vector3(6, 0.4, 12), Color(0.1, 0.11, 0.13), true)
+	_add_box("EastRoomFloor", Vector3(9, -0.2, -18.5), Vector3(6, 0.4, 11), Color(0.1, 0.11, 0.13), true)
+	_add_box("BasementFloor", Vector3(0, -0.2, -31), Vector3(18, 0.4, 14), Color(0.075, 0.08, 0.09), true)
+
 func _build_corridor_and_rooms() -> void:
 	var wall_color := Color(0.19, 0.2, 0.21)
-	_add_box("WestOuterWall", Vector3(-6.2, 1.5, -12), Vector3(0.4, 3, 38), wall_color, true)
-	_add_box("EastOuterWall", Vector3(6.2, 1.5, -12), Vector3(0.4, 3, 38), wall_color, true)
-	_add_box("NorthWall", Vector3(0, 1.5, -31), Vector3(12.8, 3, 0.4), wall_color, true)
+
+	# Main corridor outer walls with wide doorways into West Room and East Room
+	# West doorway opening: Z = -11.5 to -8.5 (3.0m wide)
+	_add_box("WestOuterWallSouth", Vector3(-6.2, 1.5, -0.75), Vector3(0.4, 3, 15.5), wall_color, true)
+	_add_box("WestOuterWallNorth", Vector3(-6.2, 1.5, -17.75), Vector3(0.4, 3, 12.5), wall_color, true)
+
+	# East doorway opening: Z = -20.0 to -17.0 (3.0m wide)
+	_add_box("EastOuterWallSouth", Vector3(6.2, 1.5, -5.0), Vector3(0.4, 3, 24.0), wall_color, true)
+	_add_box("EastOuterWallNorth", Vector3(6.2, 1.5, -22.0), Vector3(0.4, 3, 4.0), wall_color, true)
+
 	_add_box("SouthWall", Vector3(0, 1.5, 7), Vector3(12.8, 3, 0.4), wall_color, true)
-																																					
-	_add_box("WestRoomBack", Vector3(-8, 1.5, -16), Vector3(8, 3, 0.35), wall_color, true)
-	_add_box("WestRoomLeft", Vector3(-12, 1.5, -10), Vector3(0.35, 3, 12), wall_color, true)
-	_add_box("WestRoomRightA", Vector3(-4, 1.5, -13.5), Vector3(0.35, 3, 5), wall_color, true)
-	_add_box("WestRoomRightB", Vector3(-4, 1.5, -6.5), Vector3(0.35, 3, 5), wall_color, true)
-																																					
-	_add_box("EastRoomBack", Vector3(8, 1.5, -25), Vector3(8, 3, 0.35), wall_color, true)
-	_add_box("EastRoomRight", Vector3(12, 1.5, -19), Vector3(0.35, 3, 12), wall_color, true)
-	_add_box("EastRoomLeftA", Vector3(4, 1.5, -22), Vector3(0.35, 3, 6), wall_color, true)
-	_add_box("EastRoomLeftB", Vector3(4, 1.5, -15), Vector3(0.35, 3, 4), wall_color, true)
-																																					
-	_add_box("BasementLeft", Vector3(-9, 1.5, -31), Vector3(0.35, 3, 14), wall_color, true)
-	_add_box("BasementRight", Vector3(9, 1.5, -31), Vector3(0.35, 3, 14), wall_color, true)
-	_add_box("BasementBack", Vector3(0, 1.5, -38), Vector3(18, 3, 0.35), wall_color, true)
-																																					
-	_add_box("Ceiling", Vector3(0, 3.1, -12), Vector3(12, 0.3, 38), Color(0.07, 0.075, 0.085), false)
-																																					
+
+	# West Room (Ward): X = -12 to -6, Z = -16 to -4
+	_add_box("WestRoomBack", Vector3(-9.0, 1.5, -16), Vector3(6.4, 3, 0.35), wall_color, true)
+	_add_box("WestRoomFront", Vector3(-9.0, 1.5, -4), Vector3(6.4, 3, 0.35), wall_color, true)
+	_add_box("WestRoomLeft", Vector3(-12, 1.5, -10), Vector3(0.35, 3, 12.35), wall_color, true)
+
+	# East Room: X = 6 to 12, Z = -24 to -13
+	_add_box("EastRoomBack", Vector3(9.0, 1.5, -24), Vector3(6.4, 3, 0.35), wall_color, true)
+	_add_box("EastRoomFront", Vector3(9.0, 1.5, -13), Vector3(6.4, 3, 0.35), wall_color, true)
+	_add_box("EastRoomRight", Vector3(12, 1.5, -18.5), Vector3(0.35, 3, 11.35), wall_color, true)
+
+	# Basement: X = -9 to 9, Z = -38 to -24
+	# Wide doorway from main corridor: X = -2.0 to 2.0 (4.0m wide) at Z = -24
+	_add_box("BasementFrontLeft", Vector3(-5.5, 1.5, -24), Vector3(7.0, 3, 0.4), wall_color, true)
+	_add_box("BasementFrontRight", Vector3(5.5, 1.5, -24), Vector3(7.0, 3, 0.4), wall_color, true)
+	_add_box("BasementLeft", Vector3(-9, 1.5, -31), Vector3(0.35, 3, 14.35), wall_color, true)
+	_add_box("BasementRight", Vector3(9, 1.5, -31), Vector3(0.35, 3, 14.35), wall_color, true)
+	_add_box("BasementBack", Vector3(0, 1.5, -38), Vector3(18.35, 3, 0.35), wall_color, true)
+
+	# Ceilings
+	var ceiling_color := Color(0.07, 0.075, 0.085)
+	_add_box("MainCeiling", Vector3(0, 3.1, -8.5), Vector3(12.8, 0.3, 31.4), ceiling_color, false)
+	_add_box("WestCeiling", Vector3(-9.0, 3.1, -10.0), Vector3(6.4, 0.3, 12.4), ceiling_color, false)
+	_add_box("EastCeiling", Vector3(9.0, 3.1, -18.5), Vector3(6.4, 0.3, 11.4), ceiling_color, false)
+	_add_box("BasementCeiling", Vector3(0, 3.1, -31.0), Vector3(18.4, 0.3, 14.4), ceiling_color, false)
+
 func _build_room_props() -> void:
 	var desk_color := Color(0.16, 0.12, 0.1)
 	_add_box("ReceptionDesk", Vector3(-2.2, 0.65, 1.0), Vector3(3.2, 1.3, 0.8), desk_color, true)
 	_add_box("ReceptionDeskTop", Vector3(-2.2, 1.34, 1.0), Vector3(3.35, 0.08, 0.9), Color(0.24, 0.2, 0.17), false)
 	_add_box("WardBed1", Vector3(-9.0, 0.45, -10), Vector3(2.4, 0.5, 1.2), Color(0.28, 0.29, 0.3), true)
-	_add_box("WardBed2", Vector3(-9.0, 0.45, -5), Vector3(2.4, 0.5, 1.2), Color(0.28, 0.29, 0.3), true)
+	_add_box("WardBed2", Vector3(-9.0, 0.45, -5.5), Vector3(2.4, 0.5, 1.2), Color(0.28, 0.29, 0.3), true)
 	_add_box("Cabinet", Vector3(9.5, 1.0, -19), Vector3(1.0, 2.0, 0.7), Color(0.17, 0.12, 0.1), true)
 	_add_box("OperatingTable", Vector3(0, 0.55, -33), Vector3(2.8, 0.7, 1.3), Color(0.22, 0.24, 0.25), true)
 	_add_box("BasementCrate", Vector3(6, 0.6, -35), Vector3(1.3, 1.2, 1.3), Color(0.15, 0.12, 0.1), true)
-																																						
+
 func _build_keys() -> void:
 	_create_key("Reception Key", Vector3(-2.0, 1.55, 0.8))
 	_create_key("Ward Key", Vector3(-9.0, 1.05, -10.0))
 	_create_key("Basement Key", Vector3(6.0, 1.35, -35.0))
-																																							
+
 func _create_key(label: String, location: Vector3) -> void:
 	var key_area := Area3D.new()
 	key_area.name = label.replace(" ", "")
@@ -394,13 +424,13 @@ func _create_key(label: String, location: Vector3) -> void:
 	key_area.collision_mask = 0
 	add_child(key_area)
 	key_area.add_to_group("runtime_level")
-																																								
+
 	var shape_node := CollisionShape3D.new()
 	var sphere := SphereShape3D.new()
 	sphere.radius = 1.0
 	shape_node.shape = sphere
 	key_area.add_child(shape_node)
-																																								
+
 	var mesh_node := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(0.22, 0.08, 0.55)
@@ -413,20 +443,20 @@ func _create_key(label: String, location: Vector3) -> void:
 	key_area.add_child(mesh_node)
 	if key_area.has_method("configure_key"):
 		key_area.configure_key(label)
-																																									
+
 func _build_exit() -> void:
 	var door_body := StaticBody3D.new()
 	door_body.name = "ExitDoorBody"
 	door_body.position = Vector3(0, 1.4, -37.6)
 	add_child(door_body)
 	door_body.add_to_group("runtime_level")
-																																										
+
 	var shape_node := CollisionShape3D.new()
 	var box_shape := BoxShape3D.new()
 	box_shape.size = Vector3(2.8, 2.8, 0.35)
 	shape_node.shape = box_shape
 	door_body.add_child(shape_node)
-																																										
+
 	var door_mesh := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(2.8, 2.8, 0.25)
@@ -436,7 +466,7 @@ func _build_exit() -> void:
 	material.roughness = 0.9
 	door_mesh.material_override = material
 	door_body.add_child(door_mesh)
-																																										
+
 	var exit_area := Area3D.new()
 	exit_area.name = "ExitInteraction"
 	exit_area.set_script(INTERACTABLE_SCRIPT)
@@ -445,6 +475,7 @@ func _build_exit() -> void:
 	exit_area.collision_mask = 0
 	add_child(exit_area)
 	exit_area.add_to_group("runtime_level")
+
 	var area_shape := CollisionShape3D.new()
 	var area_box := BoxShape3D.new()
 	area_box.size = Vector3(3.2, 3.0, 1.5)
@@ -452,33 +483,44 @@ func _build_exit() -> void:
 	exit_area.add_child(area_shape)
 	if exit_area.has_method("configure_exit"):
 		exit_area.configure_exit(door_body, door_mesh)
-																																											
+
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.set_script(PLAYER_SCRIPT)
 	player.position = Vector3(0, 0.15, 4.0)
 	add_child(player)
 	player.add_to_group("runtime_level")
-																																												
+
 func _build_monster() -> void:
 	monster = CharacterBody3D.new()
 	monster.set_script(MONSTER_SCRIPT)
-	monster.position = Vector3(0, 0.1, -24.0)
+	monster.position = Vector3(0, 0.1, -26.5)
 	add_child(monster)
 	monster.add_to_group("runtime_level")
 	var route: Array[Vector3] = [
-		Vector3(0, 0.1, -24),
-		Vector3(3, 0.1, -27),
-		Vector3(0, 0.1, -34),
-		Vector3(-3, 0.1, -27)
-		]
+		Vector3(0, 0.1, -26.5),
+		Vector3(3.5, 0.1, -29.0),
+		Vector3(3.5, 0.1, -35.0),
+		Vector3(-3.5, 0.1, -35.0),
+		Vector3(-3.5, 0.1, -29.0)
+	]
 	if monster.has_method("set_patrol_points"):
 		monster.set_patrol_points(route)
-																																															
+
 func _build_flicker_lights() -> void:
-	for z in [3.0, -5.0, -13.0, -21.0, -29.0, -35.0]:
+	var light_positions: Array[Vector3] = [
+		Vector3(0, 2.65, 3.0),
+		Vector3(0, 2.65, -5.0),
+		Vector3(0, 2.65, -13.0),
+		Vector3(0, 2.65, -21.0),
+		Vector3(0, 2.65, -29.0),
+		Vector3(0, 2.65, -35.0),
+		Vector3(-9.0, 2.65, -10.0),
+		Vector3(9.0, 2.65, -18.5)
+	]
+	for pos in light_positions:
 		var lamp := OmniLight3D.new()
-		lamp.position = Vector3(0, 2.65, z)
+		lamp.position = pos
 		lamp.light_color = Color(0.58, 0.68, 0.85)
 		lamp.light_energy = 0.35
 		lamp.omni_range = 7.0
@@ -486,108 +528,113 @@ func _build_flicker_lights() -> void:
 		add_child(lamp)
 		lamp.add_to_group("runtime_level")
 		flicker_lights.append(lamp)
-																																																	
+
 func _build_decorative_details() -> void:
-	_add_box("PipeA", Vector3(-5.75, 2.7, -12), Vector3(0.12, 0.12, 35), Color(0.19, 0.2, 0.21), false)
-	_add_box("PipeB", Vector3(5.75, 2.7, -12), Vector3(0.12, 0.12, 35), Color(0.19, 0.2, 0.21), false)
+	_add_box("PipeA", Vector3(-5.75, 2.7, -8.5), Vector3(0.12, 0.12, 30), Color(0.19, 0.2, 0.21), false)
+	_add_box("PipeB", Vector3(5.75, 2.7, -8.5), Vector3(0.12, 0.12, 30), Color(0.19, 0.2, 0.21), false)
 	_add_box("BloodStain", Vector3(1.4, 0.012, -18), Vector3(1.5, 0.015, 2.0), Color(0.12, 0.015, 0.02), false)
 	_add_box("BrokenPanel", Vector3(-5.8, 1.8, -6), Vector3(0.05, 0.8, 1.2), Color(0.035, 0.04, 0.045), false)
-																																																		
+
 func _add_box(
 	object_name: String,
 	location: Vector3,
 	dimensions: Vector3,
 	_color: Color,
 	solid: bool
-	) -> Node3D:
+) -> Node3D:
 	var parent: Node3D
 	if solid:
-			var body := StaticBody3D.new()
-			parent = body
-			var collision := CollisionShape3D.new()
-			var shape := BoxShape3D.new()
-			shape.size = dimensions
-			collision.shape = shape
-			body.add_child(collision)
+		var body := StaticBody3D.new()
+		parent = body
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = dimensions
+		collision.shape = shape
+		body.add_child(collision)
 	else:
-			parent = Node3D.new()
-																																																						
-			parent.name = object_name
-			parent.position = location
-			add_child(parent)
-			parent.add_to_group("runtime_level")
-																																																						
-			var mesh_instance := MeshInstance3D.new()
-			var box := BoxMesh.new()
-			box.size = dimensions
-			mesh_instance.mesh = box
-			var material := StandardMaterial3D.new()
-			material.albedo_color = _color
-			material.roughness = 0.88
-			mesh_instance.material_override = material
-			parent.add_child(mesh_instance)
+		parent = Node3D.new()
+
+	parent.name = object_name
+	parent.position = location
+	add_child(parent)
+	parent.add_to_group("runtime_level")
+
+	var mesh_instance := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = dimensions
+	mesh_instance.mesh = box
+	var material := StandardMaterial3D.new()
+	material.albedo_color = _color
+	material.roughness = 0.88
+	mesh_instance.material_override = material
+	parent.add_child(mesh_instance)
 	return parent
-																																																						
+
 func _update_hud() -> void:
 	if is_instance_valid(player) and is_instance_valid(battery_label) and player.has_method("get_flashlight_percentage"):
 		battery_label.text = "BATTERY: %d%%" % int(player.get_flashlight_percentage())
-																																																								
+
 func _on_health_changed(value: int) -> void:
 	if is_instance_valid(health_label):
 		health_label.text = "HEALTH: %d" % value
 		health_label.add_theme_color_override(
 			"font_color",
 			Color(0.95, 0.25, 0.22) if value <= 30 else Color(0.9, 0.92, 0.95)
-			)
-																																																											
+		)
+
 func _on_keys_changed(value: int, total: int) -> void:
 	if is_instance_valid(keys_label):
 		keys_label.text = "KEYS: %d/%d" % [value, total]
-																																																													
+
 func _on_message_requested(message: String, duration: float) -> void:
 	if is_instance_valid(message_label):
 		message_label.text = message
 		message_timer = duration
+
 func _on_objective_changed(message: String) -> void:
 	if is_instance_valid(objective_label):
 		objective_label.text = message
-																																																																	
+
 func _on_game_won() -> void:
 	_show_end_panel("YOU ESCAPED", "You found the last door.")
-																																																																		
+
 func _on_game_lost() -> void:
 	_show_end_panel("YOU DIED", "The hospital has claimed another victim.")
-																																																																			
+
 func _show_end_panel(title_text: String, subtitle_text: String) -> void:
 	_clear_end_overlay()
+	_clear_pause_panel()
 	if is_instance_valid(player) and player.has_method("set_controls_enabled"):
 		player.set_controls_enabled(false)
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		var column := _create_overlay_panel(title_text, subtitle_text)
-		var retry := _make_button("PLAY AGAIN")
-		retry.pressed.connect(func() -> void:
-			_clear_end_overlay()
-			start_new_game()
-			)
-		column.add_child(retry)
-		var menu_button := _make_button("MAIN MENU")
-		menu_button.pressed.connect(func() -> void:
-			_clear_end_overlay()
-			_clear_level()
-			game_started = false
-			var gm := _get_game_manager()
-			if gm != null and gm.has_method("reset_state"):
-				gm.reset_state()
-				_show_main_menu()
-				)
-		column.add_child(menu_button)
-																																																																								
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+	var column := _create_overlay_panel(title_text, subtitle_text)
+	var retry := _make_button("PLAY AGAIN")
+	retry.pressed.connect(func() -> void:
+		_clear_end_overlay()
+		start_new_game()
+	)
+	column.add_child(retry)
+
+	var menu_button := _make_button("MAIN MENU")
+	menu_button.pressed.connect(func() -> void:
+		_clear_end_overlay()
+		_clear_level()
+		game_started = false
+		var gm := _get_game_manager()
+		if gm != null and gm.has_method("reset_state"):
+			gm.reset_state()
+		_show_main_menu()
+	)
+	column.add_child(menu_button)
+
 func _create_overlay_panel(title_text: String, subtitle_text: String) -> VBoxContainer:
 	var overlay := ColorRect.new()
 	overlay.color = Color(0.005, 0.006, 0.01, 0.88)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud_root.add_child(overlay)
 	end_overlay = overlay
+
 	var column := VBoxContainer.new()
 	column.anchor_left = 0.5
 	column.anchor_top = 0.5
@@ -599,21 +646,21 @@ func _create_overlay_panel(title_text: String, subtitle_text: String) -> VBoxCon
 	column.offset_bottom = 120
 	column.add_theme_constant_override("separation", 15)
 	overlay.add_child(column)
-																																																																									
+
 	var title := Label.new()
 	title.text = title_text
-	title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 34)
 	column.add_child(title)
-																																																																									
+
 	var subtitle := Label.new()
 	subtitle.text = subtitle_text
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.add_theme_font_size_override("font_size", 14)
 	column.add_child(subtitle)
-																																																																									
+
 	return column
-																																																																									
+
 func _animate_flicker(delta: float) -> void:
 	light_timer += delta
 	if light_timer < 0.08:
@@ -625,7 +672,7 @@ func _animate_flicker(delta: float) -> void:
 				lamp.light_energy = randf_range(0.05, 0.4)
 			else:
 				lamp.light_energy = move_toward(lamp.light_energy, 0.35, 0.08)
-																																																																															
+
 func _input(event: InputEvent) -> void:
 	if not InputMap.has_action("pause"):
 		return
@@ -636,10 +683,11 @@ func _input(event: InputEvent) -> void:
 			gm.pause_game(next_paused)
 		if next_paused:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			_show_pause_panel()
 		else:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 			_clear_pause_panel()
-																																																																																					
+
 func _show_pause_panel() -> void:
 	if is_instance_valid(pause_panel):
 		return
@@ -654,14 +702,17 @@ func _show_pause_panel() -> void:
 	pause_panel.offset_right = 150
 	pause_panel.offset_bottom = 100
 	hud_root.add_child(pause_panel)
+
 	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
 	pause_panel.add_child(column)
-																																																																																							
+
 	var title := Label.new()
 	title.text = "PAUSED"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 24)
 	column.add_child(title)
-																																																																																							
+
 	var resume := _make_button("RESUME")
 	resume.pressed.connect(func() -> void:
 		var gm := _get_game_manager()
@@ -669,17 +720,18 @@ func _show_pause_panel() -> void:
 			gm.pause_game(false)
 		_clear_pause_panel()
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		)
+	)
 	column.add_child(resume)
+
 	var restart := _make_button("RESTART")
 	restart.pressed.connect(func() -> void:
 		var gm := _get_game_manager()
 		if gm != null and gm.has_method("pause_game"):
 			gm.pause_game(false)
-			_clear_pause_panel()
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-			start_new_game()
-			)
+		_clear_pause_panel()
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		start_new_game()
+	)
 	column.add_child(restart)
 
 func _notification(what: int) -> void:

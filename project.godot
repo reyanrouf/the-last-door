@@ -18,10 +18,6 @@ config/icon="res://icon.svg"
 [autoload]
 
 GameManager="*uid://cggmm8t7lo37j"
-Hosptal="*uid://bh5h7dtp8e5u"
-Interactable="*uid://5u60e8qls22k"
-Monster="*uid://ke4avsqw172x"
-Player="*uid://c7oomox1gbf4b"
 
 [display]
 
