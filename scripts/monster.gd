@@ -94,20 +94,20 @@ func _physics_process(delta: float) -> void:
 		velocity.z = 0.0
 		return
 								
-		if player == null or not is_instance_valid(player):
+	if player == null or not is_instance_valid(player):
 			player = get_tree().get_first_node_in_group("player") as CharacterBody3D
-		return
+			return
 									
-		if not is_on_floor():
+	if not is_on_floor():
 				velocity.y -= gravity * delta
-		else:
+	else:
 				velocity.y = 0.0
 													
 				attack_timer = maxf(0.0, attack_timer - delta)
 				state_timer += delta
 				_update_detection(delta)
 											
-		match state:
+	match state:
 				State.PATROL:
 					_patrol(delta)
 				State.INVESTIGATE:
@@ -126,28 +126,29 @@ func _physics_process(delta: float) -> void:
 func _update_detection(delta: float) -> void:
 	if player == null:
 		return
-		var distance := global_position.distance_to(player.global_position)
-		var can_see := distance <= detection_range and _has_line_of_sight()
-		var can_hear := distance <= hearing_range and player.velocity.length() > 3.5
-																			
-		if can_see:
-			alert_level = minf(1.0, alert_level + delta * 1.4)
-			last_known_player_position = player.global_position
-			if distance <= attack_range:
-				state = State.ATTACK
-			else:
-				state = State.CHASE
-				state_timer = 0.0
-		elif can_hear:
-			last_known_player_position = player.global_position
+	var distance := global_position.distance_to(player.global_position)
+	var can_see := distance <= detection_range and _has_line_of_sight()
+	var can_hear := distance <= hearing_range and player.velocity.length() > 3.5
+
+	if can_see:
+		alert_level = minf(1.0, alert_level + delta * 1.4)
+		last_known_player_position = player.global_position
+		if distance <= attack_range:
+			state = State.ATTACK
+		else:
+			state = State.CHASE
+			state_timer = 0.0
+	elif can_hear:
+		last_known_player_position = player.global_position
 		if state != State.CHASE:
 			state = State.INVESTIGATE
 			state_timer = 0.0
-		else:
-			alert_level = maxf(0.0, alert_level - delta * 0.25)
-		if state == State.CHASE and distance > lose_range:
-			state = State.SEARCH
-			state_timer = 0.0
+	else:
+		alert_level = maxf(0.0, alert_level - delta * 0.25)
+
+	if state == State.CHASE and distance > lose_range:
+		state = State.SEARCH
+		state_timer = 0.0
 																										
 func _has_line_of_sight() -> bool:
 	if player == null:
@@ -170,9 +171,9 @@ func _patrol(delta: float) -> void:
 	var direction := target - global_position
 	direction.y = 0
 	if direction.length() < 0.55:
-			patrol_index = (patrol_index + 1) % patrol_points.size()
-			return
-			_move_toward_point(target, patrol_speed, delta)
+		patrol_index = (patrol_index + 1) % patrol_points.size()
+		return
+	_move_toward_point(target, patrol_speed, delta)
 																																
 func _investigate(delta: float) -> void:
 	_move_toward_point(last_known_player_position, investigate_speed, delta)
@@ -183,29 +184,31 @@ func _investigate(delta: float) -> void:
 func _chase(delta: float) -> void:
 	if player == null:
 		return
-		last_known_player_position = player.global_position
-		_move_toward_point(player.global_position, chase_speed, delta)
-																																				
+	last_known_player_position = player.global_position
+	_move_toward_point(player.global_position, chase_speed, delta)
+
 func _attack(_delta: float) -> void:
 	velocity.x = move_toward(velocity.x, 0.0, 10.0 * _delta)
 	velocity.z = move_toward(velocity.z, 0.0, 10.0 * _delta)
 	if player == null:
 		return
-		var distance := global_position.distance_to(player.global_position)
-		if distance > attack_range + 0.5:
-			state = State.CHASE
-			return
-			if attack_timer <= 0.0:
-				attack_timer = attack_cooldown
-				GameManager.damage_player(attack_damage, "The creature")
-				_lunge_toward_player()
-																																								
+	var distance := global_position.distance_to(player.global_position)
+	if distance > attack_range + 0.5:
+		state = State.CHASE
+		return
+	if attack_timer <= 0.0:
+		attack_timer = attack_cooldown
+		GameManager.damage_player(attack_damage, "The creature")
+		_lunge_toward_player()
+
 func _lunge_toward_player() -> void:
 	if player == null:
 		return
-		var direction := (player.global_position - global_position).normalized()
-		velocity.x = direction.x * 2.0
-		velocity.z = direction.z * 2.0
+	var direction := (player.global_position - global_position).normalized()
+	velocity.x = direction.x * 2.0
+	velocity.z = direction.z * 2.0
+	velocity.x = direction.x * 2.0
+	velocity.z = direction.z * 2.0
 																																										
 func _search(delta: float) -> void:
 	wander_offset += delta
@@ -226,9 +229,9 @@ func _move_toward_point(target: Vector3, speed: float, delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, 8.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 8.0 * delta)
 		return
-		direction = direction.normalized()
-		velocity.x = direction.x * speed
-		velocity.z = direction.z * speed
+	direction = direction.normalized()
+	velocity.x = direction.x * speed
+	velocity.z = direction.z * speed
 																																															
 func _face_movement(delta: float) -> void:
 	var flat_velocity := Vector3(velocity.x, 0, velocity.z)
@@ -239,13 +242,13 @@ func _face_movement(delta: float) -> void:
 func _animate_placeholder(delta: float) -> void:
 	if body_visual == null:
 		return
-		var moving := Vector2(velocity.x, velocity.z).length() > 0.2
-		if moving:
-			body_visual.position.y = 1.12 + sin(Time.get_ticks_msec() * 0.012) * 0.025
-		else:
-			body_visual.position.y = lerpf(body_visual.position.y, 1.12, delta * 4.0)
-			if eye_light:
-				eye_light.light_energy = 0.25 + alert_level * 0.9
+	var moving := Vector2(velocity.x, velocity.z).length() > 0.2
+	if moving:
+		body_visual.position.y = 1.12 + sin(Time.get_ticks_msec() * 0.012) * 0.025
+	else:
+		body_visual.position.y = lerpf(body_visual.position.y, 1.12, delta * 4.0)
+	if eye_light:
+		eye_light.light_energy = 0.25 + alert_level * 0.9
 																																																						
 func hear_noise(noise_position: Vector3, loudness: float = 1.0) -> void:
 	if state == State.CHASE:
