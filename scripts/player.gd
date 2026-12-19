@@ -102,7 +102,7 @@ func _add_key_action(action: String, key: Key) -> void:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
 			var event := InputEventKey.new()
-			event.physical_keycode = KEY
+			event.physical_keycode = key
 			if not InputMap.action_has_event(action, event):
 				InputMap.action_add_event(action, event)
 				
@@ -120,12 +120,13 @@ func _unhandled_input(event: InputEvent) -> void:
 											if event.keycode == KEY_ESCAPE:
 												if GameManager.is_running:
 													GameManager.pause_game(not GameManager.is_paused)
-													Input.mouse_mode = (Input.MOUSE_MODE_CAPTUREDInput.MOUSE_MODE_VISIBLE
+													Input.mouse_mode = (
+														
+														Input.MOUSE_MODE_VISIBLE
 													if GameManager.is_paused
-													else Input.MOUSE_MODE_CAPTURED
-													)
+													else Input.MOUSE_MODE_CAPTURED)
 													
-													if event is InputEventScreenTouch:
+											if event is InputEventScreenTouch:
 														_handle_screen_touch(event)
 														
 														if event is InputEventScreenDrag:
@@ -151,7 +152,7 @@ func _handle_screen_drag(event: InputEventScreenDrag) -> void:
 	if event.index == left_touch_id:
 		var delta := event.position - left_touch_origin
 		var radius := 75.0
-		mobile_move = Vector2(accelerationclampf(delta.x / radius, -1.0, 1.0),
+		mobile_move = Vector2(clampf(delta.x / radius, -1.0, 1.0),
 		clampf(delta.y / radius, -1.0, 1.0)
 		)
 	elif event.index == right_touch_id and mobile_look_enabled:
@@ -171,15 +172,13 @@ func _physics_process(delta: float) -> void:
 							move_and_slide()
 							return
 							
-							if not is_on_floor():
-								velocity.y -= gravity * delta
-							else:
-									velocity.y = 0.0
-									
-									var keyboard := Input.get_vector
-									("move_left", "move_right", "move_forward", "move_backward")
-									var input_vector := keyboard
-									if mobile_move.length() > 0.05:
+						if not is_on_floor():
+							velocity.y -= gravity * delta
+						else:
+							velocity.y = 0.0									
+							var keyboard := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
+							var input_vector := keyboard
+							if mobile_move.length() > 0.05:
 										input_vector = mobile_move
 										
 										var local_direction := Vector3(input_vector.x, 0, input_vector.y)
@@ -195,9 +194,9 @@ func _physics_process(delta: float) -> void:
 										_update_camera_bob(delta, direction.length() > 0.1, sprinting)
 										
 func _process(delta: float) -> void:
-											if not GameManager.is_running:
-												return
-												if Input.is_action_just_pressed("flashlight"):
+										if not GameManager.is_running:
+											return
+										if Input.is_action_just_pressed("flashlight"):
 													toggle_flashlight()
 													if Input.is_action_just_pressed("interact"):
 														try_interact()
@@ -208,9 +207,9 @@ func toggle_flashlight() -> void:
 	if flashlight_battery <= 0.0 and not flashlight_on:
 		GameManager.show_message("The flashlight battery is empty.", 2.0)
 		return
-		flashlight_on = not flashlight_on
-		flashlight.visible = flashlight_on
-		flashlight_changed.emit(flashlight_on)
+	flashlight_on = not flashlight_on
+	flashlight.visible = flashlight_on
+	flashlight_changed.emit(flashlight_on)
 		
 func _drain_battery(delta: float) -> void:
 			if flashlight_on:
@@ -229,10 +228,10 @@ func try_interact() -> void:
 	if not interaction_ray.is_colliding():
 		GameManager.show_message("Nothing to interact with.", 1.0)
 		return
-		var target := interaction_ray.get_collider()
-		if target and target.has_method("interact"):
+	var target := interaction_ray.get_collider()
+	if target and target.has_method("interact"):
 			target.interact()
-		elif target and target.get_parent() and target.get_parent().has_method("interact"):
+	elif target and target.get_parent() and target.get_parent().has_method("interact"):
 				target.get_parent().interact()
 				
 func _update_target_hint() -> void:
@@ -263,18 +262,18 @@ func _update_footsteps(delta: float, moving: bool, sprinting: bool) -> void:
 	if not moving or not is_on_floor():
 		footstep_clock = 0.0
 		return
-		step_interval = 0.36 if sprinting else 0.58
-		footstep_clock += delta
-		if footstep_clock >= step_interval:
-			footstep_clock = 0.0
+	step_interval = 0.36 if sprinting else 0.58
+	footstep_clock += delta
+	if footstep_clock >= step_interval:
+		footstep_clock = 0.0
 			# Audio playback is connected in the polish pass.
 func _update_camera_bob(delta: float, moving: bool, sprinting: bool) -> void:
 				if not moving or not is_on_floor():
 					head.position.y = lerpf(head.position.y, base_camera_y, delta * 5.0)
 					return
-					camera_bob_time += delta * (13.0 if sprinting else 9.0)
-					var amount := 0.045 if sprinting else 0.025
-					head.position.y = base_camera_y + sin(camera_bob_time) * amount
+				camera_bob_time += delta * (13.0 if sprinting else 9.0)
+				var amount := 0.045 if sprinting else 0.025
+				head.position.y = base_camera_y + sin(camera_bob_time) * amount
 					
 func set_controls_enabled(value: bool) -> void:
 						can_control = value

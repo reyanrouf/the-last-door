@@ -11,8 +11,17 @@ config_version=5
 [application]
 
 config/name="The last door"
+run/main_scene="uid://c7i55fiwpf684"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.svg"
+
+[autoload]
+
+GameManager="*uid://cggmm8t7lo37j"
+Hosptal="*uid://bh5h7dtp8e5u"
+Interactable="*uid://5u60e8qls22k"
+Monster="*uid://ke4avsqw172x"
+Player="*uid://c7oomox1gbf4b"
 
 [display]
 

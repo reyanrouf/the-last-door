@@ -1,6 +1,4 @@
 extends Area3D
-## Reusable interaction component for keys, exit door, notes and batteries.
-## The Area3D must be on collision layer 2 so the player's ray can hit it.
 
 enum Kind { KEY, EXIT, NOTE, BATTERY, HEAL }
 
@@ -32,7 +30,8 @@ func _ready() -> void:
 		
 func configure_key(label: String) -> void:
 	kind = Kind.KEY
-	display_name = label_set_hint_for_kind()
+	display_name = label
+	_set_hint_for_kind()
 			
 func configure_exit(body: StaticBody3D, mesh: MeshInstance3D) -> void:
 	kind = Kind.EXIT
@@ -109,8 +108,9 @@ func _try_open_exit() -> void:
 func _open_exit() -> void:
 	if door_open:
 		return
-		door_open = trueGameManager.show_message("The lock turns. The exit is opening...", 3.0)
-		if door_body:
+	door_open = true
+	GameManager.show_message("The lock turns. The exit is opening...", 3.0)
+	if door_body:
 			door_body.set_collision_layer_value(1, false)
 			door_body.set_collision_mask_value(1, false)
 			if door_mesh:

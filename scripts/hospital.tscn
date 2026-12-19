@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://c7i55fiwpf684"]
+
+[ext_resource type="Script" uid="uid://bh5h7dtp8e5u" path="res://scripts/hosptal.gd" id="1_oebok"]
+
+[node name="Node3D" type="Node3D" unique_id=884730443]
+script = ExtResource("1_oebok")
